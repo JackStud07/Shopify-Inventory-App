@@ -1,0 +1,15 @@
+
+fastapi
+uvicorn
+sqlmodel
+sqlalchemy
+asyncpg
+alembic
+requests
+httpx
+python-jose[cryptography]
+passlib[bcrypt]
+pydantic-settings
+python-dotenv
+bcrypt==4.0.1
+slowapi
