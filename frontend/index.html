@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StockSense</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3147;
+      --accent: #6c63ff; --accent2: #a78bfa; --danger: #f87171; --warning: #fbbf24;
+      --success: #34d399; --text: #e2e8f0; --muted: #64748b; --radius: 12px;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; display: flex; }
+    #auth-screen { width: 100%; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 60% 40%, #1e1b4b 0%, var(--bg) 70%); }
+    .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 48px 40px; width: 100%; max-width: 400px; box-shadow: 0 25px 50px rgba(0,0,0,0.5); }
+    .auth-logo { font-size: 1.6rem; font-weight: 700; color: var(--accent2); margin-bottom: 8px; }
+    .auth-sub { color: var(--muted); font-size: 0.875rem; margin-bottom: 32px; }
+    .tab-row { display: flex; background: var(--surface2); border-radius: 8px; padding: 3px; margin-bottom: 24px; gap: 3px; }
+    .tab-btn { flex: 1; padding: 8px; border: none; background: transparent; color: var(--muted); font-size: 0.875rem; font-weight: 500; border-radius: 6px; cursor: pointer; transition: all .2s; }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; }
+    input[type=text], input[type=email], input[type=password] { width: 100%; padding: 11px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 0.9rem; outline: none; transition: border .2s; margin-bottom: 16px; }
+    input:focus { border-color: var(--accent); }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all .2s; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #5b52ee; }
+    .btn-sm { width: auto; padding: 7px 14px; font-size: 0.8rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); cursor: pointer; font-weight: 500; transition: all .15s; }
+    .btn-sm:hover { border-color: var(--accent); color: var(--accent2); }
+    .btn-danger { background: var(--danger); color: #fff; border: none; }
+    .error-msg { color: var(--danger); font-size: 0.82rem; margin-top: 10px; min-height: 18px; }
+    #app { display: none; width: 100%; }
+    .sidebar { width: 220px; min-height: 100vh; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 24px 0; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; }
+    .sidebar-logo { padding: 0 20px 24px; font-size: 1.2rem; font-weight: 700; color: var(--accent2); }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 11px 20px; cursor: pointer; color: var(--muted); font-size: 0.875rem; font-weight: 500; transition: all .15s; border-left: 3px solid transparent; }
+    .nav-item:hover { color: var(--text); background: var(--surface2); }
+    .nav-item.active { color: var(--accent2); border-left-color: var(--accent); background: rgba(108,99,255,.08); }
+    .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+    .sidebar-bottom { margin-top: auto; padding: 0 12px; }
+    .store-pill { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; color: var(--muted); word-break: break-all; }
+    .store-pill span { display: block; color: var(--text); font-weight: 600; font-size: 0.83rem; margin-bottom: 4px; }
+    .logout-btn { display: block; width: 100%; margin-top: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); font-size: 0.82rem; cursor: pointer; transition: all .15s; font-family: inherit; }
+    .logout-btn:hover { border-color: var(--danger); color: var(--danger); }
+    .main { margin-left: 220px; flex: 1; padding: 32px; min-height: 100vh; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .page-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
+    .page-sub { color: var(--muted); font-size: 0.875rem; margin-bottom: 28px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .05em; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; line-height: 1; }
+    .stat-value.danger { color: var(--danger); }
+    .stat-value.success { color: var(--success); }
+    .stat-value.accent { color: var(--accent2); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; }
+    .card-title { font-size: 0.95rem; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th { text-align: left; padding: 10px 14px; color: var(--muted); font-weight: 500; font-size: 0.78rem; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--border); }
+    td { padding: 13px 14px; border-bottom: 1px solid rgba(46,49,71,.5); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,.02); }
+    .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+    .badge-danger { background: rgba(248,113,113,.15); color: var(--danger); }
+    .badge-warning { background: rgba(251,191,36,.15); color: var(--warning); }
+    .badge-success { background: rgba(52,211,153,.15); color: var(--success); }
+    .badge-neutral { background: var(--surface2); color: var(--muted); }
+    .alert-strip { background: rgba(248,113,113,.07); border: 1px solid rgba(248,113,113,.25); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; font-size: 0.875rem; }
+    .variant-subrow td { background: rgba(108,99,255,.04); font-size: 0.82rem; color: var(--muted); }
+    .variant-subrow td:first-child { padding-left: 36px; }
+    .loader { text-align: center; padding: 48px; color: var(--muted); font-size: 0.875rem; }
+    .spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; margin: 0 auto 12px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .settings-row { display: flex; gap: 20px; flex-wrap: wrap; }
+    .settings-col { flex: 1; min-width: 260px; }
+    .form-group { margin-bottom: 18px; }
+    .inline-row { display: flex; gap: 10px; align-items: flex-end; }
+    .inline-row input { margin-bottom: 0; flex: 1; }
+    #toast { position: fixed; bottom: 28px; right: 28px; padding: 12px 20px; border-radius: 10px; font-size: 0.875rem; font-weight: 500; z-index: 9999; opacity: 0; transition: opacity .3s; pointer-events: none; background: var(--surface2); border: 1px solid var(--border); color: var(--text); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+    #toast.show { opacity: 1; }
+    #toast.success { border-color: var(--success); color: var(--success); }
+    #toast.error { border-color: var(--danger); color: var(--danger); }
+  </style>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">&#x2B21; StockSense</div>
+    <div class="auth-sub">Shopify inventory intelligence</div>
+    <div class="tab-row">
+      <button class="tab-btn active" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="tab-btn" onclick="switchAuthTab('register')">Register</button>
+    </div>
+    <div id="login-form">
+      <label>Email</label>
+      <input type="email" id="login-email" placeholder="you@store.com"/>
+      <label>Password</label>
+      <input type="password" id="login-password" placeholder="&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;"/>
+      <button class="btn btn-primary" onclick="doLogin()">Sign In</button>
+      <div class="error-msg" id="login-error"></div>
+    </div>
+    <div id="register-form" style="display:none">
+      <label>Email</label>
+      <input type="email" id="reg-email" placeholder="you@store.com"/>
+      <label>Password</label>
+      <input type="password" id="reg-password" placeholder="Choose a password"/>
+      <label>Shop Domain</label>
+      <input type="text" id="reg-domain" placeholder="mystore.myshopify.com"/>
+      <button class="btn btn-primary" onclick="doRegister()">Create Account</button>
+      <div class="error-msg" id="reg-error"></div>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <nav class="sidebar">
+    <div class="sidebar-logo">&#x2B21; StockSense</div>
+    <div class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard"><span class="nav-icon">&#x1F4CA;</span><span>Dashboard</span></div>
+    <div class="nav-item" onclick="showPage('products')" data-page="products"><span class="nav-icon">&#x1F4E6;</span><span>Products</span></div>
+    <div class="nav-item" onclick="showPage('predictions')" data-page="predictions"><span class="nav-icon">&#x1F52E;</span><span>Predictions</span></div>
+    <div class="nav-item" onclick="showPage('orders')" data-page="orders"><span class="nav-icon">&#x1F6D2;</span><span>Orders</span></div>
+    <div class="nav-item" onclick="showPage('settings')" data-page="settings"><span class="nav-icon">&#x2699;&#xFE0F;</span><span>Settings</span></div>
+    <div class="sidebar-bottom">
+      <div class="store-pill"><span id="sidebar-shop">&#8212;</span>Connected store</div>
+      <button class="logout-btn" onclick="doLogout()">Sign out</button>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub">Live overview of your inventory health</div>
+      <div id="alert-banner" style="display:none">
+        <div class="alert-strip">
+          <span>&#x1F6A8;</span>
+          <span id="alert-text"></span>
+          <button class="btn-sm" style="margin-left:auto" onclick="showPage('predictions')">View Alerts</button>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Products</div><div class="stat-value accent" id="stat-products">&#8212;</div></div>
+        <div class="stat-card"><div class="stat-label">Total Inventory</div><div class="stat-value" id="stat-inventory">&#8212;</div></div>
+        <div class="stat-card"><div class="stat-label">Low Stock Alerts</div><div class="stat-value danger" id="stat-alerts">&#8212;</div></div>
+        <div class="stat-card"><div class="stat-label">Recent Orders</div><div class="stat-value" id="stat-orders">&#8212;</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">&#x26A0;&#xFE0F; Low Stock Items</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>SKU</th><th>Days Left</th><th>Stockout Date</th><th>Rate/day</th></tr></thead>
+            <tbody id="dash-low-stock"><tr><td colspan="4" class="loader"><div class="spinner"></div>Loading&#8230;</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">&#x1F6D2; Recent Orders</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Order ID</th><th>SKU</th><th>Qty</th><th>Date</th></tr></thead>
+            <tbody id="dash-orders"><tr><td colspan="4" class="loader"><div class="spinner"></div>Loading&#8230;</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="page-products">
+      <div class="page-title">Products</div>
+      <div class="page-sub">All products and their variants</div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title">Product Catalog <button class="btn-sm" onclick="loadProducts()">&#x21BB; Refresh</button></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Product</th><th>Total Inventory</th><th>Variants</th><th></th></tr></thead>
+            <tbody id="products-tbody"><tr><td colspan="4" class="loader"><div class="spinner"></div>Loading&#8230;</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="page-predictions">
+      <div class="page-title">Predictions</div>
+      <div class="page-sub">Stockout forecasts based on your sales velocity</div>
+      <div class="card">
+        <div class="card-title">Filter</div>
+        <div class="inline-row">
+          <button class="btn-sm" onclick="loadPredictions('all')" id="pred-btn-all">All</button>
+          <button class="btn-sm" onclick="loadPredictions('alerts')" id="pred-btn-alerts">&#x1F6A8; Alerts Only</button>
+          <button class="btn-sm" onclick="loadPredictions('overstocked')" id="pred-btn-overstocked">&#x1F4E6; Overstocked</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Lookup by SKU</div>
+        <div class="inline-row">
+          <input type="text" id="pred-sku" placeholder="SKU" style="max-width:260px;margin-bottom:0"/>
+          <button class="btn-sm" style="background:var(--accent);color:#fff;border:none" onclick="lookupPredictionBySku()">Search</button>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title" id="pred-title">All Predictions</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>SKU</th><th>Stock</th><th>Rate/day</th><th>Days Left</th><th>Stockout</th><th>Status</th></tr></thead>
+            <tbody id="predictions-tbody"><tr><td colspan="6" class="loader"><div class="spinner"></div>Loading&#8230;</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="page-orders">
+      <div class="page-title">Orders</div>
+      <div class="page-sub">Order history by variant</div>
+      <div class="card">
+        <div class="card-title">Lookup by SKU</div>
+        <div class="inline-row">
+          <input type="text" id="order-sku" placeholder="SKU" style="max-width:260px;margin-bottom:0"/>
+          <button class="btn-sm" style="background:var(--accent);color:#fff;border:none" onclick="lookupOrders()">Search</button>
+          <button class="btn-sm" onclick="loadRecentOrders()">Recent Orders</button>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title" id="orders-title">Recent Orders</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Order ID</th><th>SKU</th><th>Qty</th><th>Date</th></tr></thead>
+            <tbody id="orders-tbody"><tr><td colspan="4" class="loader"><div class="spinner"></div>Loading&#8230;</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="page-settings">
+      <div class="page-title">Settings</div>
+      <div class="page-sub">Manage your account, Shopify connection &amp; webhooks</div>
+      <div class="settings-row">
+        <div class="settings-col">
+          <div class="card">
+            <div class="card-title">Account</div>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" id="set-email" placeholder="New email"/>
+            </div>
+            <div class="form-group">
+              <label>New Password</label>
+              <input type="password" id="set-password" placeholder="Leave blank to keep current"/>
+            </div>
+            <button class="btn btn-primary" onclick="updateAccount()">Save Changes</button>
+          </div>
+        </div>
+        <div class="settings-col">
+          <div class="card">
+            <div class="card-title">Shopify Connection</div>
+            <div id="oauth-status" style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:12px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)">
+              <span id="oauth-dot" style="width:10px;height:10px;border-radius:50%;background:var(--muted);flex-shrink:0"></span>
+              <span id="oauth-label" style="font-size:.85rem;color:var(--muted)">Checking connection&#8230;</span>
+            </div>
+            <p style="font-size:.83rem;color:var(--muted);margin-bottom:14px">Complete Shopify OAuth so the app can read your store's inventory and orders. Opens in a new tab.</p>
+            <button onclick="doInstall()" class="btn btn-primary" style="width:auto;padding:10px 22px;font-size:.875rem">Connect Shopify Store &#x2197;</button>
+            <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+              <button id="btn-sync" class="btn-sm" onclick="syncInventory()">&#x21BB; Sync Inventory</button>
+              <button id="btn-backfill" class="btn-sm" onclick="backfillOrders()">&#x2B07; Backfill Orders</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Webhooks</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+              <button class="btn-sm" onclick="registerWebhook('orders')">Register Orders Webhook</button>
+              <button class="btn-sm" onclick="registerWebhook('inventory')">Register Inventory Webhook</button>
+              <button class="btn-sm" onclick="listWebhooks()">List Webhooks</button>
+            </div>
+            <div id="webhook-output" style="font-size:.8rem;color:var(--muted);background:var(--surface2);border-radius:8px;padding:12px;max-height:200px;overflow:auto;white-space:pre-wrap;display:none"></div>
+            <div style="margin-top:16px">
+              <div class="card-title" style="font-size:.85rem">Delete Webhook</div>
+              <div class="inline-row">
+                <input type="text" id="delete-webhook-id" placeholder="gid://shopify/WebhookSubscription/..." style="margin-bottom:0"/>
+                <button class="btn-sm btn-danger" onclick="deleteWebhook()">Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const BASE = 'https://your-backend-url.com';
+  let token = localStorage.getItem('ss_token') || '';
+
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    return fetch(BASE + path, Object.assign({}, opts, { headers: headers }));
+  }
+
+  function toast(msg, type) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'show ' + (type || '');
+    clearTimeout(el._t);
+    el._t = setTimeout(function() { el.className = ''; }, 3500);
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '\u2014';
+    return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function shortenId(id) {
+    return String(id).split('/').pop().slice(-8);
+  }
+
+  function daysColor(days) {
+    if (days === null || days === undefined) return 'var(--muted)';
+    if (days <= 7) return 'var(--danger)';
+    if (days <= 14) return 'var(--warning)';
+    return 'var(--success)';
+  }
+
+  function switchAuthTab(tab) {
+    document.getElementById('login-form').style.display = tab === 'login' ? '' : 'none';
+    document.getElementById('register-form').style.display = tab === 'register' ? '' : 'none';
+    document.querySelectorAll('.tab-btn').forEach(function(b, i) { b.classList.toggle('active', (i === 0) === (tab === 'login')); });
+  }
+
+  async function doLogin() {
+    var email = document.getElementById('login-email').value;
+    var pw = document.getElementById('login-password').value;
+    var err = document.getElementById('login-error');
+    err.textContent = '';
+    var fd = new URLSearchParams();
+    fd.append('username', email);
+    fd.append('password', pw);
+    var res = await fetch(BASE + '/login', { method: 'POST', body: fd });
+    var data = await res.json();
+    if (!res.ok) { err.textContent = data.detail || 'Login failed'; return; }
+    token = data.access_token;
+    localStorage.setItem('ss_token', token);
+    bootApp();
+  }
+
+  async function doRegister() {
+    var body = { email: document.getElementById('reg-email').value, password: document.getElementById('reg-password').value, shop_domain: document.getElementById('reg-domain').value };
+    var err = document.getElementById('reg-error');
+    err.textContent = '';
+    var res = await api('/register', { method: 'POST', body: JSON.stringify(body) });
+    var data = await res.json();
+    if (!res.ok) { err.textContent = data.detail || 'Registration failed'; return; }
+    toast('Account created! Please sign in.', 'success');
+    switchAuthTab('login');
+  }
+
+  function doLogout() {
+    token = '';
+    localStorage.removeItem('ss_token');
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('app').style.display = 'none';
+  }
+
+  async function bootApp() {
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    var res = await api('/store/me');
+    if (!res.ok) { doLogout(); return; }
+    var store = await res.json();
+    document.getElementById('sidebar-shop').textContent = store.shop_domain;
+    loadDashboard();
+    checkOAuthStatus();
+  }
+
+  if (token) bootApp();
+
+  async function checkOAuthStatus() {
+    var dot = document.getElementById('oauth-dot');
+    var label = document.getElementById('oauth-label');
+    if (!dot) return;
+    try {
+      var res = await api('/inventory');
+      if (res.ok) {
+        dot.style.background = 'var(--success)';
+        label.style.color = 'var(--success)';
+        label.textContent = 'Connected \u2014 Shopify OAuth complete';
+      } else {
+        var data = await res.json().catch(function() { return {}; });
+        var detail = data.detail || '';
+        if (detail.indexOf('OAuth') !== -1 || res.status === 403) {
+          dot.style.background = 'var(--danger)';
+          label.style.color = 'var(--danger)';
+          label.textContent = 'Not connected \u2014 Shopify OAuth required';
+        } else {
+          dot.style.background = 'var(--warning)';
+          label.style.color = 'var(--warning)';
+          label.textContent = 'Unknown status (' + res.status + ')';
+        }
+      }
+    } catch(e) {
+      dot.style.background = 'var(--muted)';
+      label.textContent = 'Could not check connection status';
+    }
+  }
+
+  function doInstall() {
+    var url = BASE + '/install?token=' + encodeURIComponent(token);
+    window.open(url, '_blank');
+    toast('Shopify approval page opened \u2014 approve then come back and refresh.', 'success');
+    var attempts = 0;
+    var poll = setInterval(async function() {
+      attempts++;
+      var res = await api('/inventory').catch(function() { return null; });
+      if (res && res.ok) {
+        clearInterval(poll);
+        checkOAuthStatus();
+        toast('Shopify connected! Now sync your inventory.', 'success');
+      }
+      if (attempts >= 24) clearInterval(poll);
+    }, 5000);
+  }
+
+  function showPage(name) {
+    document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+    document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
+    document.getElementById('page-' + name).classList.add('active');
+    document.querySelector('[data-page="' + name + '"]').classList.add('active');
+    if (name === 'dashboard') loadDashboard();
+    if (name === 'products') loadProducts();
+    if (name === 'predictions') loadPredictions('all');
+    if (name === 'orders') loadRecentOrders();
+    if (name === 'settings') checkOAuthStatus();
+  }
+
+  async function loadDashboard() {
+    var results = await Promise.all([ api('/products'), api('/predictions/alerts'), api('/orders/recent') ]);
+    var prodRes = results[0], predAlertRes = results[1], recentRes = results[2];
+
+    if (prodRes.ok) {
+      var prods = await prodRes.json();
+      document.getElementById('stat-products').textContent = prods.length;
+      document.getElementById('stat-inventory').textContent = prods.reduce(function(s, p) { return s + p.total_inventory; }, 0).toLocaleString();
+    }
+
+    if (predAlertRes.ok) {
+      var alerts = await predAlertRes.json();
+      document.getElementById('stat-alerts').textContent = alerts.length;
+      if (alerts.length) {
+        document.getElementById('alert-banner').style.display = '';
+        document.getElementById('alert-text').textContent = alerts.length + ' variant' + (alerts.length > 1 ? 's are' : ' is') + ' running low on stock.';
+      }
+      var tbody = document.getElementById('dash-low-stock');
+      if (!alerts.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:var(--success);padding:20px;text-align:center">&#x2713; All stock levels are healthy</td></tr>';
+      } else {
+        tbody.innerHTML = alerts.slice(0, 10).map(function(p) {
+          return '<tr><td>' + (p.sku || '\u2014') + '</td><td style="color:' + daysColor(p.days_of_stock_remaining) + ';font-weight:600">' + (p.days_of_stock_remaining ? p.days_of_stock_remaining.toFixed(1) : '\u2014') + ' days</td><td>' + fmtDate(p.stockout_date) + '</td><td>' + (p.daily_sales_rate ? p.daily_sales_rate.toFixed(2) : '\u2014') + '/day</td></tr>';
+        }).join('');
+      }
+    }
+
+    if (recentRes.ok) {
+      var orders = await recentRes.json();
+      document.getElementById('stat-orders').textContent = orders.length;
+      var tbody2 = document.getElementById('dash-orders');
+      if (!orders.length) {
+        tbody2.innerHTML = '<tr><td colspan="4" style="color:var(--muted);padding:20px;text-align:center">No recent orders</td></tr>';
+      } else {
+        tbody2.innerHTML = orders.map(function(o) {
+          return '<tr><td style="font-family:monospace;font-size:.8rem">#' + shortenId(o.shopify_order_id) + '</td><td>' + (o.sku || '\u2014') + '</td><td>' + o.quantity + '</td><td>' + fmtDate(o.ordered_at) + '</td></tr>';
+        }).join('');
+      }
+    }
+  }
+
+  async function loadProducts() {
+    var res = await api('/products');
+    var tbody = document.getElementById('products-tbody');
+    if (!res.ok) { tbody.innerHTML = '<tr><td colspan="4" style="color:var(--danger);padding:20px">Failed to load products</td></tr>'; return; }
+    var prods = await res.json();
+    if (!prods.length) { tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);padding:20px">No products found. Try syncing inventory first.</td></tr>'; return; }
+    tbody.innerHTML = prods.map(function(p) {
+      var variantRows = p.variants.map(function(v) {
+        return '<tr class="variant-subrow" id="var-' + p.id + '" style="display:none"><td>&#x21B3; ' + v.title + '</td><td>' + v.inventory_quantity + ' units</td><td style="font-family:monospace;font-size:.78rem">' + (v.sku || '\u2014') + '</td><td><button class="btn-sm" onclick="event.stopPropagation();showVariantHistory(' + v.id + ')">History</button></td></tr>';
+      }).join('');
+      return '<tr class="product-row" onclick="toggleVariants(' + p.id + ', this)"><td><strong>' + p.title + '</strong></td><td>' + p.total_inventory.toLocaleString() + '</td><td><span class="badge badge-neutral">' + p.variants.length + ' variants</span></td><td style="color:var(--muted)">&#x25BE;</td></tr>' + variantRows;
+    }).join('');
+  }
+
+  var expandedProducts = new Set();
+  function toggleVariants(productId, row) {
+    var rows = document.querySelectorAll('#var-' + productId);
+    var expanded = expandedProducts.has(productId);
+    rows.forEach(function(r) { r.style.display = expanded ? 'none' : ''; });
+    expanded ? expandedProducts.delete(productId) : expandedProducts.add(productId);
+    row.querySelector('td:last-child').textContent = expanded ? '\u25be' : '\u25b4';
+  }
+
+  async function showVariantHistory(variantId) {
+    var res = await api('/inventory/history/' + variantId);
+    if (!res.ok) { toast('No history found', 'error'); return; }
+    var history = await res.json();
+    toast(history.length + ' history records found', 'success');
+  }
+
+  async function loadPredictions(type) {
+    type = type || 'all';
+    ['all','alerts','overstocked'].forEach(function(t) {
+      var btn = document.getElementById('pred-btn-' + t);
+      btn.style.background = ''; btn.style.color = '';
+    });
+    document.getElementById('pred-btn-' + type).style.background = 'var(--accent)';
+    document.getElementById('pred-btn-' + type).style.color = '#fff';
+    var paths = { all: '/predictions', alerts: '/predictions/alerts', overstocked: '/predictions/overstocked' };
+    var titles = { all: 'All Predictions', alerts: 'Low Stock Alerts', overstocked: 'Most Overstocked' };
+    document.getElementById('pred-title').textContent = titles[type];
+    var tbody = document.getElementById('predictions-tbody');
+    tbody.innerHTML = '<tr><td colspan="6" class="loader"><div class="spinner"></div>Loading&#8230;</td></tr>';
+    var res = await api(paths[type]);
+    if (!res.ok) { tbody.innerHTML = '<tr><td colspan="6" style="color:var(--danger);padding:20px">Failed to load</td></tr>'; return; }
+    var preds = await res.json();
+    if (!preds.length) { tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);padding:20px;text-align:center">No predictions found</td></tr>'; return; }
+    tbody.innerHTML = preds.map(function(p) {
+      var days = p.days_of_stock_remaining;
+      var badge = '';
+      if (p.low_stock_warning) badge = '<span class="badge badge-danger">Low Stock</span>';
+      else if (days === null) badge = '<span class="badge badge-neutral">No Sales</span>';
+      else if (days > 90) badge = '<span class="badge badge-success">Overstocked</span>';
+      else badge = '<span class="badge badge-warning">Moderate</span>';
+      return '<tr><td>' + (p.sku || '\u2014') + '</td><td>' + p.current_stock + '</td><td>' + (p.daily_sales_rate ? p.daily_sales_rate.toFixed(2) : '\u2014') + '</td><td style="color:' + daysColor(days) + ';font-weight:600">' + (days ? days.toFixed(1) : '&#x221E;') + '</td><td>' + fmtDate(p.stockout_date) + '</td><td>' + badge + '</td></tr>';
+    }).join('');
+  }
+
+  async function lookupPredictionBySku() {
+    var sku = document.getElementById('pred-sku').value.trim();
+    if (!sku) { toast('Enter a SKU', 'error'); return; }
+    document.getElementById('pred-title').textContent = 'Prediction for SKU: ' + sku;
+    var tbody = document.getElementById('predictions-tbody');
+    tbody.innerHTML = '<tr><td colspan="6" class="loader"><div class="spinner"></div>Loading&#8230;</td></tr>';
+    var res = await api('/predictions/' + encodeURIComponent(sku));
+    if (!res.ok) { tbody.innerHTML = '<tr><td colspan="6" style="color:var(--danger);padding:20px">No prediction found for that SKU</td></tr>'; return; }
+    var p = await res.json();
+    var days = p.days_of_stock_remaining;
+    var badge = '';
+    if (p.low_stock_warning) badge = '<span class="badge badge-danger">Low Stock</span>';
+    else if (days === null) badge = '<span class="badge badge-neutral">No Sales</span>';
+    else if (days > 90) badge = '<span class="badge badge-success">Overstocked</span>';
+    else badge = '<span class="badge badge-warning">Moderate</span>';
+    tbody.innerHTML = '<tr><td>' + (p.sku || '\u2014') + '</td><td>' + p.current_stock + '</td><td>' + (p.daily_sales_rate ? p.daily_sales_rate.toFixed(2) : '\u2014') + '</td><td style="color:' + daysColor(days) + ';font-weight:600">' + (days ? days.toFixed(1) : '&#x221E;') + '</td><td>' + fmtDate(p.stockout_date) + '</td><td>' + badge + '</td></tr>';
+  }
+
+  async function loadRecentOrders() {
+    document.getElementById('orders-title').textContent = 'Recent Orders';
+    var tbody = document.getElementById('orders-tbody');
+    tbody.innerHTML = '<tr><td colspan="4" class="loader"><div class="spinner"></div>Loading&#8230;</td></tr>';
+    renderOrders(await api('/orders/recent'), tbody);
+  }
+
+  async function lookupOrders() {
+    var id = document.getElementById('order-sku').value.trim();
+    if (!id) { toast('Enter a SKU', 'error'); return; }
+    document.getElementById('orders-title').textContent = 'Orders for SKU: ' + id;
+    var tbody = document.getElementById('orders-tbody');
+    tbody.innerHTML = '<tr><td colspan="4" class="loader"><div class="spinner"></div>Loading&#8230;</td></tr>';
+    renderOrders(await api('/orders/' + id), tbody);
+  }
+
+  async function renderOrders(res, tbody) {
+    if (!res.ok) { tbody.innerHTML = '<tr><td colspan="4" style="color:var(--danger);padding:20px">No orders found</td></tr>'; return; }
+    var orders = await res.json();
+    if (!orders.length) { tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);padding:20px;text-align:center">No orders</td></tr>'; return; }
+    tbody.innerHTML = orders.map(function(o) {
+      return '<tr><td style="font-family:monospace;font-size:.82rem">#' + shortenId(o.shopify_order_id) + '</td><td>' + (o.sku || '\u2014') + '</td><td><strong>' + o.quantity + '</strong></td><td>' + fmtDate(o.ordered_at) + '</td></tr>';
+    }).join('');
+  }
+
+  async function updateAccount() {
+    var body = {};
+    var e = document.getElementById('set-email').value;
+    var p = document.getElementById('set-password').value;
+    if (e) body.email = e;
+    if (p) body.password = p;
+    var res = await api('/store/me', { method: 'PUT', body: JSON.stringify(body) });
+    toast(res.ok ? 'Account updated' : 'Update failed', res.ok ? 'success' : 'error');
+  }
+
+  async function runLongJob(btnId, label, path, successMsg) {
+    var btn = document.getElementById(btnId);
+    if (btn.disabled) return;
+    btn.disabled = true;
+    var elapsed = 0;
+    var ticker = setInterval(function() { elapsed++; btn.textContent = label + ' (' + elapsed + 's...)'; }, 1000);
+    btn.textContent = label + ' (0s...)';
+    var controller = new AbortController();
+    var clientTimeout = setTimeout(function() { controller.abort(); }, 180000);
+    try {
+      var res = await api(path, { signal: controller.signal });
+      clearTimeout(clientTimeout); clearInterval(ticker);
+      btn.disabled = false; btn.textContent = label;
+      var rawText = await res.text();
+      var data = null;
+      try { data = JSON.parse(rawText); } catch(e) {}
+      if (res.ok) {
+        toast((data && data.message) ? data.message : successMsg, 'success');
+        if (document.getElementById('page-dashboard').classList.contains('active')) loadDashboard();
+        if (document.getElementById('page-products').classList.contains('active')) loadProducts();
+      } else {
+        var detail = (data && data.detail) ? data.detail : rawText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150);
+        toast('HTTP ' + res.status + ': ' + detail, 'error');
+      }
+    } catch(err) {
+      clearTimeout(clientTimeout); clearInterval(ticker);
+      btn.disabled = false; btn.textContent = label;
+      toast(err.name === 'AbortError' ? 'Still running on server \u2014 check back in a minute.' : 'Network error: ' + err.message, err.name === 'AbortError' ? '' : 'error');
+    }
+  }
+
+  function syncInventory() { runLongJob('btn-sync', 'Sync Inventory', '/inventory', 'Inventory synced!'); }
+  function backfillOrders() { runLongJob('btn-backfill', 'Backfill Orders', '/backfill-orders', 'Orders backfilled!'); }
+
+  async function registerWebhook(type) {
+    var path = type === 'orders' ? '/register-orders-webhook' : '/register-inventory-webhook';
+    var res = await api(path, { method: 'POST' });
+    var data = await res.json();
+    showWebhookOutput(data);
+    toast(type + ' webhook registered', res.ok ? 'success' : 'error');
+  }
+
+  async function listWebhooks() {
+    var res = await api('/list-webhooks');
+    showWebhookOutput(await res.json());
+  }
+
+  async function deleteWebhook() {
+    var id = document.getElementById('delete-webhook-id').value.trim();
+    if (!id) { toast('Enter a webhook ID', 'error'); return; }
+    var res = await api('/delete-webhook?webhook_id=' + encodeURIComponent(id), { method: 'DELETE' });
+    var data = await res.json();
+    showWebhookOutput(data);
+    toast(res.ok ? 'Webhook deleted' : 'Delete failed', res.ok ? 'success' : 'error');
+  }
+
+  function showWebhookOutput(data) {
+    var el = document.getElementById('webhook-output');
+    el.style.display = '';
+    el.textContent = JSON.stringify(data, null, 2);
+  }
+</script>
+</body>
+</html>
